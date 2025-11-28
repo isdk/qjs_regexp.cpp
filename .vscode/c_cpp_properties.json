@@ -1,22 +1,35 @@
 {
     "configurations": [
         {
-            "name": "Linux",
+            "name": "Linux/Mac",
             "includePath": [
                 "${workspaceFolder}/**",
-                "${workspaceFolder}/src/**",
-                "${workspaceFolder}/vendor/**",
-                "${workspaceFolder}/test/",
-                "/usr/include/c++/${default.compiler.version}",
-                "/usr/include/${default.compiler.version}"
             ],
             "defines": [
-                "DUNISHOX_API_WITH_OUTPUT_LEN=1"
+                "CONFIG_VERSION=\"2024-01-01\"",
+                "QUICK_REGEXP_IMPLEMENTATION"
             ],
             "compilerPath": "/usr/bin/g++",
             "cStandard": "c11",
-            "cppStandard": "c++17",
+            "cppStandard": "c++11",
             "intelliSenseMode": "linux-gcc-x64"
+        },
+        {
+            "name": "Windows",
+            "includePath": [
+                "${workspaceFolder}/**",
+                "${workspaceFolder}/src",
+                "${workspaceFolder}/vendor/quickjs"
+            ],
+            "defines": [
+                "CONFIG_VERSION=\"2024-01-01\"",
+                "QUICK_REGEXP_IMPLEMENTATION",
+                "_CRT_SECURE_NO_WARNINGS"
+            ],
+            "compilerPath": "C:/MinGW/bin/g++.exe",
+            "cStandard": "c11",
+            "cppStandard": "c++11",
+            "intelliSenseMode": "windows-gcc-x64"
         }
     ],
     "version": 4

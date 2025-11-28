@@ -1,0 +1,68 @@
+[
+  {
+    "arguments": [
+      "/usr/bin/gcc",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Wno-sign-compare",
+      "-Wno-unused-parameter",
+      "-Ivendor/quickjs",
+      "-DCONFIG_VERSION=\"2024-01-01\"",
+      "-c",
+      "-o",
+      "build/vendor/quickjs/libregexp.o",
+      "vendor/quickjs/libregexp.c"
+    ]
+  },
+  {
+    "arguments": [
+      "/usr/bin/gcc",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Wno-sign-compare",
+      "-Wno-unused-parameter",
+      "-Ivendor/quickjs",
+      "-DCONFIG_VERSION=\"2024-01-01\"",
+      "-c",
+      "-o",
+      "build/vendor/quickjs/libunicode.o",
+      "vendor/quickjs/libunicode.c"
+    ]
+  },
+  {
+    "arguments": [
+      "/usr/bin/gcc",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Wno-sign-compare",
+      "-Wno-unused-parameter",
+      "-Ivendor/quickjs",
+      "-DCONFIG_VERSION=\"2024-01-01\"",
+      "-c",
+      "-o",
+      "build/vendor/quickjs/cutils.o",
+      "vendor/quickjs/cutils.c"
+    ]
+  },
+  {
+    "arguments": [
+      "/usr/bin/g++",
+      "-c",
+      "-std=c++11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Isrc",
+      "-Ivendor/quickjs",
+      "build/vendor/quickjs/libregexp.o",
+      "build/vendor/quickjs/libunicode.o",
+      "build/vendor/quickjs/cutils.o",
+      "-o",
+      "test_runner",
+      "test/test_quick_regexp.cpp"
+    ]
+  }
+]
