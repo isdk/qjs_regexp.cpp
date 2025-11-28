@@ -22,7 +22,7 @@ QJS_SRCS := $(QJS_DIR)/libregexp.c \
 QJS_OBJS := $(QJS_SRCS:%.c=$(BUILD_DIR)/%.o)
 
 # Test Target
-TARGET   := test_runner
+TARGET   := $(BUILD_DIR)/test_runner
 TEST_SRC := $(TEST_DIR)/test_quick_regexp.cpp
 
 # ==========================================
@@ -51,7 +51,7 @@ test: $(TARGET)
 
 # Clean build artifacts
 clean:
-	rm -rf $(BUILD_DIR) $(TARGET)
+	rm -rf ./$(BUILD_DIR)
 
 # Check if QuickJS sources exist
 check-vendor:
