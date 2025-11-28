@@ -1,0 +1,40 @@
+# Build directories
+build/
+dist/
+
+# Compiled object files
+*.o
+*.obj
+
+# Executables
+*.exe
+*.out
+test_runner
+
+# IDE and editor files
+.idea/
+*.swp
+*.swo
+*~
+
+# Emscripten output files
+*.js
+*.wasm
+*.html.mem
+*.js.map
+*.wasm.map
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Debug files
+*.dSYM/
+*.log
+
+# Temporary files
+*.tmp
+*.temp
+
+# Node.js modules (if applicable)
+node_modules/
