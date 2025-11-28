@@ -406,6 +406,150 @@ public:
         return result;
     }
 
+    /**
+     * @brief Find all non-overlapping matches (Global search).
+     * Similar to JS [...str.matchAll(re)]
+     *
+     * @param input The UTF-8 input string.
+     * @return std::vector<MatchResult> All matches found.
+     */
+    std::vector<MatchResult> matchAll(const std::string& input) const {
+        std::vector<MatchResult> results;
+        size_t pos = 0;
+        size_t len = input.length();
+
+        while (pos <= len) {
+            MatchResult res = exec(input, pos);
+            if (!res.success) break;
+
+            results.push_back(res);
+
+            // Update position logic (mimic JS global loop)
+            if (res.match.empty()) {
+                // Prevent infinite loop on zero-width match
+                pos = res.index + 1;
+            } else {
+                pos = res.index + res.match.length();
+            }
+
+            // Note: In JS, /g flag is stateful. Here we manually loop,
+            // effectively forcing 'global' behavior regardless of the flag.
+        }
+        return results;
+    }
+
+    // ============================================================
+    // Iterator Support (Lazy Evaluation)
+    // ============================================================
+
+    /**
+     * @brief A standard C++ Input Iterator for iterating over regex matches.
+     * Allows using the library with STL algorithms and range-based for loops.
+     */
+    class Iterator {
+    public:
+        // Standard Iterator Traits (Required for STL compatibility)
+        using iterator_category = std::forward_iterator_tag;
+        using value_type        = MatchResult;
+        using difference_type   = std::ptrdiff_t;
+        using pointer           = const MatchResult*;
+        using reference         = const MatchResult&;
+
+    private:
+        const RegExp* regex_;   // Pointer to the parent regex object
+        std::string input_;     // Copy of the input string (keeps iterator valid)
+        size_t pos_;            // Current scan position
+        MatchResult current_;   // Current match result
+        bool is_end_;           // Flag to indicate end of sequence
+
+    public:
+        // Default constructor (creates an End Iterator)
+        Iterator() : regex_(nullptr), pos_(0), is_end_(true) {}
+
+        // Constructor for starting iteration
+        Iterator(const RegExp* re, std::string text)
+            : regex_(re), input_(std::move(text)), pos_(0), is_end_(false) {
+            next(); // Find the first match immediately
+        }
+
+        // Pre-increment (++it)
+        Iterator& operator++() {
+            if (!is_end_) {
+                // Advance position logic (similar to matchAll)
+                if (current_.match.empty()) {
+                    pos_ = current_.index + 1; // Advance 1 byte on empty match
+                } else {
+                    pos_ = current_.index + current_.match.length();
+                }
+                next(); // Find next match
+            }
+            return *this;
+        }
+
+        // Post-increment (it++)
+        Iterator operator++(int) {
+            Iterator temp = *this;
+            ++(*this);
+            return temp;
+        }
+
+        // Dereference operators
+        reference operator*() const { return current_; }
+        pointer operator->() const { return &current_; }
+
+        // Equality operators
+        bool operator==(const Iterator& other) const {
+            if (is_end_ && other.is_end_) return true;
+            return is_end_ == other.is_end_ && pos_ == other.pos_ && regex_ == other.regex_;
+        }
+        bool operator!=(const Iterator& other) const { return !(*this == other); }
+
+    private:
+        // Core logic to find the next match
+        void next() {
+            // Boundary check
+            if (pos_ > input_.length()) {
+                is_end_ = true;
+                return;
+            }
+
+            // Execute regex
+            current_ = regex_->exec(input_, pos_);
+
+            // If no match found, mark as end
+            if (!current_.success) {
+                is_end_ = true;
+            }
+        }
+    };
+
+    // --- Helper for Range-based For Loop ---
+
+    /**
+     * @brief Helper struct to enable `for(auto m : re.global(str))` syntax.
+     */
+    struct IterableWrapper {
+        const RegExp* re;
+        std::string str;
+
+        Iterator begin() { return Iterator(re, str); }
+        Iterator end() { return Iterator(); }
+    };
+
+    /**
+     * @brief Returns a lazy iterable object.
+     *
+     * Usage:
+     * for (const auto& match : re.global(text)) {
+     *     cout << match.match << endl;
+     * }
+     *
+     * @param input The UTF-8 input string.
+     * @return IterableWrapper An object compatible with range-based for loops.
+     */
+    IterableWrapper global(const std::string& input) const {
+        return { this, input };
+    }
 private:
     void init(const std::string& pattern, int flagMask) {
         // Always enable Unicode and Named Groups for modern behavior

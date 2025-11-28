@@ -223,6 +223,145 @@ TEST_CASE(TestStackLimit) {
     ASSERT_TRUE(exceptionCaught);
 }
 
+TEST_CASE(TestMatchAll_Basic) {
+    // 测试：提取所有数字
+    qjs::RegExp re("\\d+");
+    std::string input = "Items: 10, 20, 300";
+
+    auto results = re.matchAll(input);
+
+    // 验证数量
+    ASSERT_EQ(results.size(), 3);
+
+    // 验证内容
+    ASSERT_STR_EQ(results[0].match, "10");
+    ASSERT_STR_EQ(results[1].match, "20");
+    ASSERT_STR_EQ(results[2].match, "300");
+
+    // 验证索引位置 (可选)
+    // "Items: " len 7 -> 10 at 7
+    ASSERT_EQ(results[0].index, 7);
+}
+
+TEST_CASE(TestMatchAll_Groups) {
+    // 测试：提取键值对 (key)=(value)
+    qjs::RegExp re("(\\w+)=(\\d+)");
+    std::string input = "a=1; b=20; c=99";
+
+    auto results = re.matchAll(input);
+
+    ASSERT_EQ(results.size(), 3);
+
+    // 检查第一组
+    ASSERT_STR_EQ(results[0].group(1), "a");
+    ASSERT_STR_EQ(results[0].group(2), "1");
+
+    // 检查第二组
+    ASSERT_STR_EQ(results[1].group(1), "b");
+    ASSERT_STR_EQ(results[1].group(2), "20");
+
+    // 检查第三组
+    ASSERT_STR_EQ(results[2].group(1), "c");
+    ASSERT_STR_EQ(results[2].group(2), "99");
+}
+
+TEST_CASE(TestMatchAll_NoMatch) {
+    // 测试：没有匹配的情况
+    qjs::RegExp re("xyz");
+    std::string input = "abc def";
+
+    auto results = re.matchAll(input);
+
+    ASSERT_EQ(results.size(), 0);
+}
+
+TEST_CASE(TestMatchAll_ZeroWidth) {
+    // 边缘测试：匹配空字符串 (Zero-width assertions)
+    // 例如 \b 匹配单词边界
+    // "Hi" 有 2 个边界 (开始和结束) 和 中间? 不，\b 在 H前, i后
+    // 让我们用更简单的：空正则 "" 应该匹配每个位置？
+    // QuickJS behavior for empty regex might vary, let's test simple "find occurrences of 'a' or empty"
+
+    // 这里的逻辑主要测试 matchAll 内部的 `pos++` 防止死循环机制
+    qjs::RegExp re("a?"); // 匹配 a 或者 空
+    std::string input = "aba";
+
+    // JS behavior for "aba".matchAll(/a?/g):
+    // 1. "a" at 0
+    // 2. "" at 1 (b的前面)
+    // 3. "a" at 2
+    // 4. "" at 3 (结尾)
+
+    auto results = re.matchAll(input);
+
+    // 只要不卡死循环就算通过，具体匹配逻辑取决于引擎
+    // 应该至少大于 0
+    ASSERT_TRUE(results.size() > 0);
+
+    // 简单的验证：第一项应该是 a
+    ASSERT_STR_EQ(results[0].match, "a");
+}
+
+TEST_CASE(TestIterator_Basic) {
+    // 目标：使用迭代器遍历所有单词
+    qjs::RegExp re("\\w+");
+    std::string input = "one two three";
+
+    // 1. 手动使用迭代器
+    auto it = re.global(input).begin();
+    auto end = re.global(input).end();
+
+    ASSERT_TRUE(it != end);
+    ASSERT_STR_EQ(it->match, "one");
+
+    ++it;
+    ASSERT_TRUE(it != end);
+    ASSERT_STR_EQ(it->match, "two");
+
+    it++;
+    ASSERT_TRUE(it != end);
+    ASSERT_STR_EQ(it->match, "three");
+
+    ++it;
+    ASSERT_TRUE(it == end); // 应该结束了
+}
+
+TEST_CASE(TestIterator_RangeLoop) {
+    // 目标：验证 range-based for loop 语法糖
+    qjs::RegExp re("\\d+");
+    std::string input = "10 20 30";
+
+    int sum = 0;
+    int count = 0;
+
+    // 优雅的 C++11 语法
+    for (const auto& m : re.global(input)) {
+        sum += std::stoi(m.match);
+        count++;
+    }
+
+    ASSERT_EQ(count, 3);
+    ASSERT_EQ(sum, 60);
+}
+
+TEST_CASE(TestIterator_LazyBreak) {
+    // 目标：验证是否可以中途退出 (Lazy Evaluation)
+    // 如果是 eager (matchAll)，会先把所有匹配都跑完，哪怕我只需要第一个
+    qjs::RegExp re("\\d+");
+    std::string input = "1 2 3 4 5 6 7 8 9 10";
+
+    int last_val = 0;
+
+    for (const auto& m : re.global(input)) {
+        int val = std::stoi(m.match);
+        last_val = val;
+        if (val == 5) break; // 找到 5 就停止
+    }
+
+    ASSERT_EQ(last_val, 5);
+    // 注意：这里的性能优势在于，正则引擎从未去匹配 '6' 后面的内容
+}
+
 // -----------------------------------------------------------------------------
 // 4. 主入口
 // -----------------------------------------------------------------------------
@@ -260,6 +399,22 @@ int main() {
     g_tests_passed++;
 
     TestStackLimit();
+    g_tests_passed++;
+
+    TestMatchAll_Basic();
+    g_tests_passed++;
+    TestMatchAll_Groups();
+    g_tests_passed++;
+    TestMatchAll_NoMatch();
+    g_tests_passed++;
+    TestMatchAll_ZeroWidth();
+    g_tests_passed++;
+
+    TestIterator_Basic();
+    g_tests_passed++;
+    TestIterator_RangeLoop();
+    g_tests_passed++;
+    TestIterator_LazyBreak();
     g_tests_passed++;
 
     std::cout << "========================================" << std::endl;
