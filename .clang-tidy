@@ -27,3 +27,7 @@ CheckOptions:
     value:           'm_'
   - key:             readability-identifier-naming.ProtectedMemberPrefix
     value:           'm_protected_'
+User:
+  IncludePaths:
+    - src/
+    - vendor/**
